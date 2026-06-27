@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Insta AI Video Detector</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <section class="workspace">
+      <div class="brand">
+        <div class="mark">AI</div>
+        <div>
+          <h1>Insta Reel AI Detector</h1>
+          <p>Paste a playable video URL or upload a Reel file to estimate whether it looks AI-generated.</p>
+        </div>
+      </div>
+
+      <div class="input-panel">
+        <label for="reelUrl">Reel or video URL</label>
+        <div class="url-row">
+          <input id="reelUrl" type="url" placeholder="https://www.instagram.com/reel/... or direct .mp4 URL">
+          <button id="loadUrl" type="button">Analyze URL</button>
+        </div>
+        <div class="divider">
+          <span>or</span>
+        </div>
+        <label class="drop-zone" for="videoFile">
+          <input id="videoFile" type="file" accept="video/*">
+          <strong>Upload a Reel video</strong>
+          <span>MP4, MOV, WEBM, or any browser-playable video</span>
+        </label>
+      </div>
+
+      <div class="analysis-grid">
+        <section class="preview-panel">
+          <video id="video" controls playsinline crossorigin="anonymous"></video>
+          <div id="status" class="status">Waiting for a video.</div>
+        </section>
+
+        <section class="result-panel">
+          <div class="score-ring" aria-live="polite">
+            <span id="score">--</span>
+            <small>confidence</small>
+          </div>
+          <h2 id="verdict">No result yet</h2>
+          <p id="summary">Add a video to start analysis.</p>
+          <div class="meter">
+            <div id="meterFill"></div>
+          </div>
+          <dl class="signals">
+            <div><dt>Temporal flicker</dt><dd id="flicker">--</dd></div>
+            <div><dt>Texture smoothness</dt><dd id="smoothness">--</dd></div>
+            <div><dt>Edge inconsistency</dt><dd id="edges">--</dd></div>
+            <div><dt>Color banding</dt><dd id="banding">--</dd></div>
+          </dl>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <canvas id="canvas" width="192" height="108" aria-hidden="true"></canvas>
+  <script src="script.js"></script>
+</body>
+</html>
