@@ -8,9 +8,49 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 VIDEOS_DIR = ROOT / "videos"
+IMAGE_SAMPLES_DIR = ROOT / "image_data" / "samples"
+SAMPLE_DIRS = (VIDEOS_DIR, IMAGE_SAMPLES_DIR)
 MODEL_PATH = ROOT / "models" / "insta_ai_mobilenetv2.keras"
+IMAGE_MODEL_PATH = ROOT / "models" / "insta_ai_image_mobilenetv2.keras"
 METADATA_PATH = MODEL_PATH.with_suffix(".metadata.json")
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024
+IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
+VIDEO_EXTS = {".mp4", ".mov", ".webm", ".mkv", ".avi", ".m4v"}
+
+
+def is_image(filename: str) -> bool:
+    return Path(filename).suffix.lower() in IMAGE_EXTS
+
+
+def predict_file(path: Path, display_name: str):
+    """Route to the image or video model based on the file extension."""
+    suffix = Path(display_name).suffix.lower()
+    if suffix not in IMAGE_EXTS | VIDEO_EXTS:
+        raise ValueError(
+            f"Unsupported file type '{suffix or display_name}'. Use a video "
+            f"({', '.join(sorted(VIDEO_EXTS))}) or an image ({', '.join(sorted(IMAGE_EXTS))})."
+        )
+    image = is_image(display_name)
+    if image and not IMAGE_MODEL_PATH.exists():
+        raise ValueError("Image model not found. Train it with: python train_image_classifier.py")
+
+    # Errors from the decoders mention the temp file path; replace them with a friendly message.
+    try:
+        if image:
+            from predict_image import get_model as get_image_model
+            from predict_image import predict_image
+
+            result = predict_image(path, model=get_image_model(IMAGE_MODEL_PATH))
+        else:
+            from predict_video import predict_video
+
+            result = predict_video(path, model_path=MODEL_PATH, model=get_server_model())
+            result["media_type"] = "video"
+    except (OSError, RuntimeError) as error:
+        kind = "image" if image else "video"
+        raise ValueError(f"Could not read '{display_name}' as {'an' if image else 'a'} {kind} file.") from error
+    result["file"] = display_name
+    return public_result(result)
 
 
 def training_videos():
@@ -119,7 +159,15 @@ class DetectorHandler(SimpleHTTPRequestHandler):
         for e in examples:
             if (ROOT / e["rel_path"]).exists():
                 e["in_training"] = e["rel_path"].removeprefix("videos/") in trained
+                e["media_type"] = "video"
                 available.append(e)
+
+        # Held-out test images exported by export_image_samples.py (never used for training)
+        manifest = IMAGE_SAMPLES_DIR / "samples.json"
+        if manifest.exists() and IMAGE_MODEL_PATH.exists():
+            for e in json.loads(manifest.read_text(encoding="utf-8")):
+                if (ROOT / e["rel_path"]).exists():
+                    available.append({**e, "in_training": False, "media_type": "image"})
         self.send_json({"examples": available})
 
     def handle_predict_example(self, query_string):
@@ -131,8 +179,8 @@ class DetectorHandler(SimpleHTTPRequestHandler):
             return
 
         target_file = (ROOT / rel_path).resolve()
-        # Only allow files inside videos/ (blocks ../ traversal and sibling folders)
-        if not target_file.is_relative_to(VIDEOS_DIR.resolve()):
+        # Only allow files inside the sample folders (blocks ../ traversal and sibling folders)
+        if not any(target_file.is_relative_to(d.resolve()) for d in SAMPLE_DIRS):
             self.send_json({"error": "Invalid file path"}, status=HTTPStatus.FORBIDDEN)
             return
 
@@ -141,10 +189,7 @@ class DetectorHandler(SimpleHTTPRequestHandler):
             return
 
         try:
-            from predict_video import predict_video
-            model = get_server_model()
-            result = predict_video(target_file, model_path=MODEL_PATH, model=model)
-            self.send_json(public_result(result))
+            self.send_json(predict_file(target_file, target_file.name))
         except Exception as error:
             self.send_json({"error": str(error)}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
 
@@ -166,15 +211,12 @@ class DetectorHandler(SimpleHTTPRequestHandler):
                 upload_path = Path(uploaded.name)
 
             try:
-                from predict_video import predict_video
-                model = get_server_model()
-                result = predict_video(upload_path, model_path=MODEL_PATH, model=model)
-                result["file"] = filename
+                result = predict_file(upload_path, filename)
                 result["original_filename"] = filename
             finally:
                 upload_path.unlink(missing_ok=True)
 
-            self.send_json(public_result(result))
+            self.send_json(result)
         except Exception as error:
             self.send_json({"error": str(error)}, status=HTTPStatus.BAD_REQUEST)
 
@@ -183,7 +225,7 @@ class DetectorHandler(SimpleHTTPRequestHandler):
         if content_length <= 0:
             raise ValueError("No video was uploaded.")
         if content_length > MAX_UPLOAD_BYTES:
-            raise ValueError("Video is too large. Use a file under 200 MB.")
+            raise ValueError("File is too large. Use a file under 200 MB.")
 
         content_type = self.headers.get("Content-Type", "")
         boundary_marker = "boundary="
@@ -195,10 +237,11 @@ class DetectorHandler(SimpleHTTPRequestHandler):
         parts = body.split(b"--" + boundary)
 
         for part in parts:
-            if b'name="video"' not in part:
+            header, _, data = part.partition(b"\r\n\r\n")
+            # Accept the upload under "file" or the older "video" field name
+            if b'name="file"' not in header and b'name="video"' not in header:
                 continue
 
-            header, _, data = part.partition(b"\r\n\r\n")
             if not data:
                 continue
 
@@ -207,7 +250,7 @@ class DetectorHandler(SimpleHTTPRequestHandler):
                 data = data[:-2]
             return data, filename
 
-        raise ValueError("Upload field 'video' was not found.")
+        raise ValueError("Upload field 'file' was not found.")
 
     @staticmethod
     def extract_filename(header):
@@ -235,12 +278,22 @@ def main():
     mimetypes.add_type("video/webm", ".webm")
     mimetypes.add_type("video/quicktime", ".mov")
 
-    print("Pre-loading MobileNetV2 model for instant inference...")
+    print("Pre-loading models for instant inference...")
     try:
         get_server_model()
-        print("Model loaded successfully into memory.")
+        print("Video model loaded.")
     except Exception as err:
-        print(f"Note: Model will load on first inference ({err})")
+        print(f"Note: video model will load on first inference ({err})")
+    if IMAGE_MODEL_PATH.exists():
+        try:
+            from predict_image import get_model as get_image_model
+
+            get_image_model(IMAGE_MODEL_PATH)
+            print("Image model loaded.")
+        except Exception as err:
+            print(f"Note: image model will load on first inference ({err})")
+    else:
+        print("Image model not found; image uploads are disabled until you run train_image_classifier.py.")
 
     server = ThreadingHTTPServer(("127.0.0.1", 8765), DetectorHandler)
     print("Serving Insta AI Video Detector at http://127.0.0.1:8765/index.html")

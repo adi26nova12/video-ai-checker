@@ -1,4 +1,6 @@
 const video = document.querySelector("#video");
+const imagePreview = document.querySelector("#imagePreview");
+const IMAGE_EXTS = [".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".tif", ".tiff"];
 const fileInput = document.querySelector("#videoFile");
 const dropZone = document.querySelector("#dropZone");
 const browseBtn = document.querySelector("#browseBtn");
@@ -86,11 +88,33 @@ function handleSelectedFile(file) {
 
   if (activeObjectUrl) URL.revokeObjectURL(activeObjectUrl);
   activeObjectUrl = URL.createObjectURL(file);
-  loadVideo(activeObjectUrl, `Loaded ${file.name}. Sending to MobileNetV2 model...`);
+  const message = `Loaded ${file.name}. Sending to the model...`;
+  if (isImageFile(file.name, file.type)) {
+    showImage(activeObjectUrl, message);
+  } else {
+    loadVideo(activeObjectUrl, message);
+  }
 
   analyzeUploadedFile(file).catch((error) => {
-    setStatus(error.message || "Could not analyze this video with the trained model.");
+    setStatus(error.message || "Could not analyze this file with the trained model.");
   });
+}
+
+function isImageFile(name, mimeType = "") {
+  if (mimeType.startsWith("image/")) return true;
+  const lower = name.toLowerCase();
+  return IMAGE_EXTS.some((ext) => lower.endsWith(ext));
+}
+
+function showImage(src, message) {
+  resetResult();
+  setStatus(message);
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+  video.hidden = true;
+  imagePreview.src = src;
+  imagePreview.hidden = false;
 }
 
 // --- Direct URL Preview ---
@@ -106,12 +130,16 @@ loadUrl.addEventListener("click", () => {
 });
 
 video.addEventListener("error", () => {
+  if (video.hidden || !video.getAttribute("src")) return;
   setStatus("The video could not be played by the browser. Try uploading an MP4 or browser-playable file.");
 });
 
 function loadVideo(src, message) {
   resetResult();
   setStatus(message);
+  imagePreview.hidden = true;
+  imagePreview.removeAttribute("src");
+  video.hidden = false;
   video.removeAttribute("src");
   video.src = src;
   video.load();
@@ -120,9 +148,11 @@ function loadVideo(src, message) {
 // --- Upload Analysis via /api/predict ---
 async function analyzeUploadedFile(file) {
   const formData = new FormData();
-  formData.append("video", file);
+  formData.append("file", file);
 
-  setStatus("Extracting video frames and running MobileNetV2 inference...");
+  setStatus(isImageFile(file.name, file.type)
+    ? "Running the image model..."
+    : "Extracting video frames and running the video model...");
 
   let response;
   try {
@@ -167,7 +197,7 @@ function renderExamples(examples) {
     btn.className = `example-chip chip-${ex.category}`;
     btn.innerHTML = `
       <span>${ex.label}</span>
-      <span class="chip-tag">${ex.category.toUpperCase()}</span>
+      <span class="chip-tag">${ex.category.toUpperCase()} &middot; ${ex.media_type === "image" ? "IMG" : "VID"}</span>
     `;
     if (ex.in_training) {
       btn.title = "This video was in the model's training data, so its result will look better than on new videos.";
@@ -176,10 +206,17 @@ function renderExamples(examples) {
     examplesContainer.appendChild(btn);
   });
 
+  const notes = [];
   if (examples.some((ex) => ex.in_training)) {
+    notes.push("The video samples were part of the video model's training data, so they show near-perfect scores; expect roughly 75% accuracy on videos it has never seen.");
+  }
+  if (examples.some((ex) => ex.media_type === "image")) {
+    notes.push("The image samples are held-out test images the image model never saw.");
+  }
+  if (notes.length) {
     const note = document.createElement("p");
     note.className = "examples-note";
-    note.textContent = "Note: these samples were part of the model's training data, so they show near-perfect scores. Expect roughly 75% accuracy on videos the model has never seen.";
+    note.textContent = `Note: ${notes.join(" ")}`;
     examplesContainer.appendChild(note);
   }
 }
@@ -188,8 +225,12 @@ async function testExampleVideo(ex) {
   fileInfo.textContent = `Testing Sample: ${ex.file}`;
   fileInfo.style.display = "inline-block";
 
-  loadVideo(ex.rel_path, `Loading sample: ${ex.file}... Running inference...`);
-  setStatus(`Sampling frames from ${ex.file} and predicting with MobileNetV2...`);
+  const src = ex.rel_path.split("/").map(encodeURIComponent).join("/");
+  if (ex.media_type === "image") {
+    showImage(src, `Running the image model on ${ex.file}...`);
+  } else {
+    loadVideo(src, `Sampling frames from ${ex.file} and running the video model...`);
+  }
 
   try {
     const url = `${apiBase}/api/predict-example?path=${encodeURIComponent(ex.rel_path)}`;
@@ -212,12 +253,17 @@ function renderModelResult(result, fileName) {
   const aiScore = Math.round(result.ai_probability * 100);
   const confidence = Math.round(result.confidence * 100);
   const isAi = result.verdict === "likely_ai";
+  const isImage = result.media_type === "image";
   const color = aiScore >= 70 ? "#d75b55" : aiScore >= 42 ? "#e6b64a" : "#2ea66f";
 
   scoreEl.textContent = `${confidence}%`;
-  verdictEl.textContent = isAi ? "Likely AI-generated" : "Likely real or authentic footage";
+  verdictEl.textContent = isAi
+    ? "Likely AI-generated"
+    : isImage ? "Likely a real photo" : "Likely real or authentic footage";
   verdictEl.style.color = color;
-  summaryEl.textContent = `The trained MobileNetV2 model estimates ${aiScore}% AI probability across ${result.frames_sampled} sampled frames.`;
+  summaryEl.textContent = isImage
+    ? `The image model estimates ${aiScore}% AI probability for this image.`
+    : `The video model estimates ${aiScore}% AI probability across ${result.frames_sampled} sampled frames.`;
   meterFill.style.width = `${aiScore}%`;
   meterFill.style.background = color;
   document.querySelector(".score-ring").style.borderColor = color;
@@ -225,8 +271,8 @@ function renderModelResult(result, fileName) {
   if (signalEls.file) signalEls.file.textContent = fileName || result.file || "Uploaded Video";
   signalEls.probability.textContent = `${aiScore}%`;
   signalEls.confidence.textContent = `${confidence}%`;
-  signalEls.frames.textContent = String(result.frames_sampled);
-  signalEls.source.textContent = "MobileNetV2 + Logistic Head";
+  signalEls.frames.textContent = isImage ? "1 (still image)" : String(result.frames_sampled);
+  signalEls.source.textContent = isImage ? "Image model (MobileNetV2)" : "Video model (MobileNetV2)";
 
   setStatus(`Analysis complete: ${isAi ? "Likely AI" : "Likely Real"} (${confidence}% confidence).`);
 }

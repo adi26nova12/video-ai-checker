@@ -326,12 +326,18 @@ button:active {
   overflow: hidden;
 }
 
-video {
+video,
+.image-preview {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
   background: #060707;
   object-fit: contain;
+}
+
+video[hidden],
+.image-preview[hidden] {
+  display: none;
 }
 
 .status {

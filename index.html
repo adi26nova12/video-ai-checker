@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Insta AI Video Detector</title>
+  <title>Insta AI Detector</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -12,25 +12,25 @@
       <header class="brand">
         <div class="mark">AI</div>
         <div>
-          <h1>Insta Reel AI Detector</h1>
-          <p>Upload any MP4 video or test available dataset reels to estimate whether MobileNetV2 sees them as AI-generated.</p>
+          <h1>Insta AI Detector</h1>
+          <p>Upload a video or an image, or try a sample, to estimate whether it looks AI-generated.</p>
         </div>
       </header>
 
       <!-- Upload & Input Controls -->
       <section class="input-panel">
-        <label class="panel-heading">1. Upload Video (MP4 / File)</label>
-        <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Upload video file">
-          <input id="videoFile" type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo,video/*,.mp4,.mov,.webm,.mkv,.avi">
+        <label class="panel-heading">1. Upload Video or Image</label>
+        <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Upload video or image file">
+          <input id="videoFile" type="file" accept="video/*,image/*,.mp4,.mov,.webm,.mkv,.avi,.jpg,.jpeg,.png,.webp,.bmp,.gif,.tif,.tiff">
           <div class="drop-icon">&#128193;</div>
-          <strong>Drag &amp; drop video MP4 or click to browse</strong>
-          <span>Supports MP4, MOV, WEBM, MKV, and AVI</span>
-          <button id="browseBtn" type="button" class="btn-browse">Choose Video File</button>
+          <strong>Drag &amp; drop a video or image, or click to browse</strong>
+          <span>Videos: MP4, MOV, WEBM, MKV, AVI &middot; Images: JPG, PNG, WEBP, BMP, GIF, TIFF</span>
+          <button id="browseBtn" type="button" class="btn-browse">Choose File</button>
           <div id="fileInfo" class="file-info" style="display: none;"></div>
         </div>
 
         <div class="divider">
-          <span>or test available dataset samples</span>
+          <span>or test a sample video or image</span>
         </div>
 
         <div class="examples-section">
@@ -57,7 +57,8 @@
       <div class="analysis-grid">
         <section class="preview-panel">
           <video id="video" controls playsinline crossorigin="anonymous"></video>
-          <div id="status" class="status">Waiting for a video file or test sample.</div>
+          <img id="imagePreview" class="image-preview" alt="Uploaded image preview" hidden>
+          <div id="status" class="status">Waiting for a video, image or test sample.</div>
         </section>
 
         <section class="result-panel">
@@ -66,7 +67,7 @@
             <small>confidence</small>
           </div>
           <h2 id="verdict">No result yet</h2>
-          <p id="summary">Upload an MP4 video or pick a sample to start analysis.</p>
+          <p id="summary">Upload a video or image, or pick a sample to start analysis.</p>
           <div class="meter">
             <div id="meterFill"></div>
           </div>
