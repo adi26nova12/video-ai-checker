@@ -9,34 +9,55 @@
 <body>
   <main class="app">
     <section class="workspace">
-      <div class="brand">
+      <header class="brand">
         <div class="mark">AI</div>
         <div>
           <h1>Insta Reel AI Detector</h1>
-          <p>Paste a playable video URL or upload a Reel file to estimate whether it looks AI-generated.</p>
+          <p>Upload any MP4 video or test available dataset reels to estimate whether MobileNetV2 sees them as AI-generated.</p>
         </div>
-      </div>
+      </header>
 
-      <div class="input-panel">
-        <label for="reelUrl">Reel or video URL</label>
-        <div class="url-row">
-          <input id="reelUrl" type="url" placeholder="https://www.instagram.com/reel/... or direct .mp4 URL">
-          <button id="loadUrl" type="button">Analyze URL</button>
+      <!-- Upload & Input Controls -->
+      <section class="input-panel">
+        <label class="panel-heading">1. Upload Video (MP4 / File)</label>
+        <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Upload video file">
+          <input id="videoFile" type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo,video/*,.mp4,.mov,.webm,.mkv,.avi">
+          <div class="drop-icon">&#128193;</div>
+          <strong>Drag &amp; drop video MP4 or click to browse</strong>
+          <span>Supports MP4, MOV, WEBM, MKV, and AVI</span>
+          <button id="browseBtn" type="button" class="btn-browse">Choose Video File</button>
+          <div id="fileInfo" class="file-info" style="display: none;"></div>
         </div>
+
         <div class="divider">
-          <span>or</span>
+          <span>or test available dataset samples</span>
         </div>
-        <label class="drop-zone" for="videoFile">
-          <input id="videoFile" type="file" accept="video/*">
-          <strong>Upload a Reel video</strong>
-          <span>MP4, MOV, WEBM, or any browser-playable video</span>
-        </label>
-      </div>
 
+        <div class="examples-section">
+          <label class="panel-heading">2. Quick Test Examples</label>
+          <div id="examplesContainer" class="examples-grid">
+            <span class="loading-examples">Loading dataset test samples...</span>
+          </div>
+        </div>
+
+        <div class="divider">
+          <span>or preview direct URL</span>
+        </div>
+
+        <details class="url-accordion">
+          <summary>Preview direct .mp4 URL (preview only)</summary>
+          <div class="url-row">
+            <input id="reelUrl" type="url" placeholder="https://example.com/reel.mp4">
+            <button id="loadUrl" type="button">Preview URL</button>
+          </div>
+        </details>
+      </section>
+
+      <!-- Analysis & Results Grid -->
       <div class="analysis-grid">
         <section class="preview-panel">
           <video id="video" controls playsinline crossorigin="anonymous"></video>
-          <div id="status" class="status">Waiting for a video.</div>
+          <div id="status" class="status">Waiting for a video file or test sample.</div>
         </section>
 
         <section class="result-panel">
@@ -45,22 +66,22 @@
             <small>confidence</small>
           </div>
           <h2 id="verdict">No result yet</h2>
-          <p id="summary">Add a video to start analysis.</p>
+          <p id="summary">Upload an MP4 video or pick a sample to start analysis.</p>
           <div class="meter">
             <div id="meterFill"></div>
           </div>
           <dl class="signals">
-            <div><dt>Temporal flicker</dt><dd id="flicker">--</dd></div>
-            <div><dt>Texture smoothness</dt><dd id="smoothness">--</dd></div>
-            <div><dt>Edge inconsistency</dt><dd id="edges">--</dd></div>
-            <div><dt>Color banding</dt><dd id="banding">--</dd></div>
+            <div><dt>Analyzed File</dt><dd id="analyzedFile">--</dd></div>
+            <div><dt>AI probability</dt><dd id="flicker">--</dd></div>
+            <div><dt>Model confidence</dt><dd id="smoothness">--</dd></div>
+            <div><dt>Frames sampled</dt><dd id="edges">--</dd></div>
+            <div><dt>Model source</dt><dd id="banding">--</dd></div>
           </dl>
         </section>
       </div>
     </section>
   </main>
 
-  <canvas id="canvas" width="192" height="108" aria-hidden="true"></canvas>
   <script src="script.js"></script>
 </body>
 </html>

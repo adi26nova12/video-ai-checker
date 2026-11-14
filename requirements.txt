@@ -1,4 +1,5 @@
-tensorflow>=2.16,<2.18
+tensorflow>=2.16,<2.18; python_version < "3.13"
+tensorflow>=2.20,<2.22; python_version >= "3.13"
 opencv-python>=4.9
 numpy>=1.26
 Pillow>=10.0

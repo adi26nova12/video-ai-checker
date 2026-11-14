@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Training data (too large for GitHub; keep locally)
+videos/
+dataset/*
+!dataset/.gitkeep
+
+# Model backups
+models/old/
+
+# Temporary uploads written by server.py
+upload_*

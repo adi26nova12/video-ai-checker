@@ -1,7 +1,9 @@
 const video = document.querySelector("#video");
-const canvas = document.querySelector("#canvas");
-const ctx = canvas.getContext("2d", { willReadFrequently: true });
 const fileInput = document.querySelector("#videoFile");
+const dropZone = document.querySelector("#dropZone");
+const browseBtn = document.querySelector("#browseBtn");
+const fileInfo = document.querySelector("#fileInfo");
+const examplesContainer = document.querySelector("#examplesContainer");
 const urlInput = document.querySelector("#reelUrl");
 const loadUrl = document.querySelector("#loadUrl");
 const statusEl = document.querySelector("#status");
@@ -10,48 +12,101 @@ const verdictEl = document.querySelector("#verdict");
 const summaryEl = document.querySelector("#summary");
 const meterFill = document.querySelector("#meterFill");
 const signalEls = {
-  flicker: document.querySelector("#flicker"),
-  smoothness: document.querySelector("#smoothness"),
-  edges: document.querySelector("#edges"),
-  banding: document.querySelector("#banding")
+  file: document.querySelector("#analyzedFile"),
+  probability: document.querySelector("#flicker"),
+  confidence: document.querySelector("#smoothness"),
+  frames: document.querySelector("#edges"),
+  source: document.querySelector("#banding")
 };
 
 let activeObjectUrl = null;
 
-fileInput.addEventListener("change", () => {
-  const file = fileInput.files?.[0];
-  if (!file) return;
-  if (activeObjectUrl) URL.revokeObjectURL(activeObjectUrl);
-  activeObjectUrl = URL.createObjectURL(file);
-  loadVideo(activeObjectUrl, "Loaded local video. Preparing frame analysis...");
+const apiBase = window.location.protocol === "file:"
+  ? "http://127.0.0.1:8765"
+  : "";
+
+// --- Browse Button and Dropzone Click Handlers ---
+browseBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  fileInput.click();
 });
 
-loadUrl.addEventListener("click", () => {
-  const url = urlInput.value.trim();
-  if (!url) {
-    setStatus("Paste a Reel URL or a direct video URL first.");
-    return;
+dropZone.addEventListener("click", (e) => {
+  if (e.target !== browseBtn) {
+    fileInput.click();
   }
-
-  if (/instagram\.com\/(reel|p|tv)\//i.test(url)) {
-    setStatus("Instagram pages usually block browser frame access. If this does not load, download the Reel and use Upload.");
-  }
-
-  loadVideo(url, "Loading URL. Direct MP4 links work best.");
 });
 
-video.addEventListener("loadedmetadata", () => {
-  if (!Number.isFinite(video.duration) || video.duration <= 0) {
-    setStatus("This video loaded, but its duration is unavailable.");
-    return;
+dropZone.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    fileInput.click();
   }
-  analyzeVideo().catch((error) => {
-    setStatus(error.message || "Could not analyze this video.");
+});
+
+// --- Drag & Drop Event Handlers ---
+["dragenter", "dragover"].forEach((eventName) => {
+  dropZone.addEventListener(eventName, (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dropZone.classList.add("drag-active");
   });
 });
 
+["dragleave", "dragend"].forEach((eventName) => {
+  dropZone.addEventListener(eventName, (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dropZone.classList.remove("drag-active");
+  });
+});
+
+dropZone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  dropZone.classList.remove("drag-active");
+
+  const files = e.dataTransfer?.files;
+  if (files && files.length > 0) {
+    handleSelectedFile(files[0]);
+  }
+});
+
+// --- File Input Change ---
+fileInput.addEventListener("change", () => {
+  const file = fileInput.files?.[0];
+  if (!file) return;
+  handleSelectedFile(file);
+});
+
+function handleSelectedFile(file) {
+  const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+  fileInfo.textContent = `Selected: ${file.name} (${sizeMb} MB)`;
+  fileInfo.style.display = "inline-block";
+
+  if (activeObjectUrl) URL.revokeObjectURL(activeObjectUrl);
+  activeObjectUrl = URL.createObjectURL(file);
+  loadVideo(activeObjectUrl, `Loaded ${file.name}. Sending to MobileNetV2 model...`);
+
+  analyzeUploadedFile(file).catch((error) => {
+    setStatus(error.message || "Could not analyze this video with the trained model.");
+  });
+}
+
+// --- Direct URL Preview ---
+loadUrl.addEventListener("click", () => {
+  const url = urlInput.value.trim();
+  if (!url) {
+    setStatus("Paste a direct video URL first.");
+    return;
+  }
+  fileInfo.style.display = "none";
+  resetResult();
+  loadVideo(url, "URL loaded for preview only. Upload the video file or test a dataset sample to run prediction.");
+});
+
 video.addEventListener("error", () => {
-  setStatus("The URL could not be played by the browser. Instagram Reel pages often need a downloader or manual upload.");
+  setStatus("The video could not be played by the browser. Try uploading an MP4 or browser-playable file.");
 });
 
 function loadVideo(src, message) {
@@ -62,195 +117,124 @@ function loadVideo(src, message) {
   video.load();
 }
 
-async function analyzeVideo() {
-  setStatus("Sampling frames...");
-  const samples = [];
-  const sampleCount = Math.min(22, Math.max(8, Math.floor(video.duration * 2)));
-  const start = Math.min(0.3, video.duration * 0.05);
-  const end = Math.max(start, video.duration - start);
+// --- Upload Analysis via /api/predict ---
+async function analyzeUploadedFile(file) {
+  const formData = new FormData();
+  formData.append("video", file);
 
-  for (let i = 0; i < sampleCount; i += 1) {
-    const t = start + ((end - start) * i) / Math.max(1, sampleCount - 1);
-    await seekTo(t);
-    samples.push(readFrame());
-    setStatus(`Sampling frames... ${i + 1}/${sampleCount}`);
+  setStatus("Extracting video frames and running MobileNetV2 inference...");
+
+  let response;
+  try {
+    response = await fetch(`${apiBase}/api/predict`, {
+      method: "POST",
+      body: formData
+    });
+  } catch {
+    throw new Error("Could not reach prediction server. Run python server.py or double-click start.bat.");
   }
 
-  const metrics = computeMetrics(samples);
-  const score = scoreAiLikelihood(metrics);
-  renderResult(score, metrics);
+  const result = await response.json();
+  if (!response.ok) {
+    throw new Error(result.error || "Prediction failed.");
+  }
+
+  renderModelResult(result, file.name);
 }
 
-function seekTo(time) {
-  return new Promise((resolve, reject) => {
-    const timeout = window.setTimeout(() => reject(new Error("Timed out while seeking through the video.")), 5000);
-    const onSeeked = () => {
-      window.clearTimeout(timeout);
-      video.removeEventListener("seeked", onSeeked);
-      resolve();
-    };
-    video.addEventListener("seeked", onSeeked, { once: true });
-    video.currentTime = Math.min(video.duration - 0.05, Math.max(0, time));
+// --- Example Videos Loading and Testing ---
+async function loadExamples() {
+  try {
+    const res = await fetch(`${apiBase}/api/examples`);
+    if (!res.ok) throw new Error("Failed to fetch examples");
+    const data = await res.json();
+    renderExamples(data.examples || []);
+  } catch (err) {
+    examplesContainer.innerHTML = '<span class="loading-examples">Could not load sample list from server.</span>';
+  }
+}
+
+function renderExamples(examples) {
+  if (!examples || examples.length === 0) {
+    examplesContainer.innerHTML = '<span class="loading-examples">No dataset samples available.</span>';
+    return;
+  }
+
+  examplesContainer.innerHTML = "";
+  examples.forEach((ex) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `example-chip chip-${ex.category}`;
+    btn.innerHTML = `
+      <span>${ex.label}</span>
+      <span class="chip-tag">${ex.category.toUpperCase()}</span>
+    `;
+    btn.addEventListener("click", () => testExampleVideo(ex));
+    examplesContainer.appendChild(btn);
   });
 }
 
-function readFrame() {
-  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const gray = new Float32Array(canvas.width * canvas.height);
-  const colors = [];
-  let total = 0;
+async function testExampleVideo(ex) {
+  fileInfo.textContent = `Testing Sample: ${ex.file}`;
+  fileInfo.style.display = "inline-block";
 
-  for (let i = 0, p = 0; i < data.length; i += 4, p += 1) {
-    const lum = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
-    gray[p] = lum;
-    total += lum;
-    colors.push(data[i], data[i + 1], data[i + 2]);
-  }
+  loadVideo(ex.rel_path, `Loading sample: ${ex.file}... Running inference...`);
+  setStatus(`Sampling frames from ${ex.file} and predicting with MobileNetV2...`);
 
-  return { gray, colors, mean: total / gray.length };
-}
-
-function computeMetrics(samples) {
-  const frameDiffs = [];
-  const edgeScores = [];
-  const textureScores = [];
-  const bandingScores = [];
-
-  for (let i = 0; i < samples.length; i += 1) {
-    textureScores.push(textureVariance(samples[i].gray));
-    edgeScores.push(edgeStrength(samples[i].gray));
-    bandingScores.push(colorBanding(samples[i].colors));
-
-    if (i > 0) {
-      frameDiffs.push(meanAbsDiff(samples[i - 1].gray, samples[i].gray));
+  try {
+    const url = `${apiBase}/api/predict-example?path=${encodeURIComponent(ex.rel_path)}`;
+    const res = await fetch(url);
+    const result = await res.json();
+    if (!res.ok) {
+      throw new Error(result.error || "Failed to predict sample video.");
     }
+    renderModelResult(result, ex.file);
+  } catch (err) {
+    setStatus(`Error testing example: ${err.message}`);
   }
-
-  return {
-    flicker: normalizedStdDev(frameDiffs),
-    smoothness: 1 - clamp(avg(textureScores) / 42, 0, 1),
-    edges: normalizedStdDev(edgeScores),
-    banding: avg(bandingScores)
-  };
 }
 
-function scoreAiLikelihood(metrics) {
-  const weighted =
-    metrics.flicker * 0.28 +
-    metrics.smoothness * 0.28 +
-    metrics.edges * 0.24 +
-    metrics.banding * 0.2;
-  return Math.round(clamp(weighted, 0, 1) * 100);
-}
+// --- Render Model Results ---
+function renderModelResult(result, fileName) {
+  const aiScore = Math.round(result.ai_probability * 100);
+  const confidence = Math.round(result.confidence * 100);
+  const isAi = result.verdict === "likely_ai";
+  const color = aiScore >= 70 ? "#d75b55" : aiScore >= 42 ? "#e6b64a" : "#2ea66f";
 
-function textureVariance(gray) {
-  let total = 0;
-  let count = 0;
-  for (let y = 1; y < canvas.height - 1; y += 2) {
-    for (let x = 1; x < canvas.width - 1; x += 2) {
-      const p = y * canvas.width + x;
-      const local = Math.abs(gray[p] - gray[p - 1]) + Math.abs(gray[p] - gray[p + 1]) +
-        Math.abs(gray[p] - gray[p - canvas.width]) + Math.abs(gray[p] - gray[p + canvas.width]);
-      total += local / 4;
-      count += 1;
-    }
-  }
-  return total / count;
-}
-
-function edgeStrength(gray) {
-  let total = 0;
-  let count = 0;
-  for (let y = 1; y < canvas.height - 1; y += 2) {
-    for (let x = 1; x < canvas.width - 1; x += 2) {
-      const p = y * canvas.width + x;
-      const gx = gray[p + 1] - gray[p - 1];
-      const gy = gray[p + canvas.width] - gray[p - canvas.width];
-      total += Math.hypot(gx, gy);
-      count += 1;
-    }
-  }
-  return total / count;
-}
-
-function colorBanding(colors) {
-  const buckets = new Set();
-  for (let i = 0; i < colors.length; i += 18) {
-    buckets.add(`${colors[i] >> 4}-${colors[i + 1] >> 4}-${colors[i + 2] >> 4}`);
-  }
-  return 1 - clamp(buckets.size / 900, 0, 1);
-}
-
-function meanAbsDiff(a, b) {
-  let total = 0;
-  for (let i = 0; i < a.length; i += 3) {
-    total += Math.abs(a[i] - b[i]);
-  }
-  return total / Math.ceil(a.length / 3);
-}
-
-function normalizedStdDev(values) {
-  if (values.length < 2) return 0;
-  const mean = avg(values);
-  const variance = avg(values.map((value) => (value - mean) ** 2));
-  return clamp(Math.sqrt(variance) / 18, 0, 1);
-}
-
-function avg(values) {
-  return values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
-}
-
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
-}
-
-function renderResult(score, metrics) {
-  const isAi = score >= 58;
-  const maybe = score >= 42 && score < 58;
-  const color = score >= 70 ? "#d75b55" : score >= 42 ? "#e6b64a" : "#2ea66f";
-
-  scoreEl.textContent = `${score}%`;
-  verdictEl.textContent = maybe ? "Uncertain / needs review" : isAi ? "Likely AI-generated" : "Likely real or edited footage";
-  summaryEl.textContent = buildSummary(score, metrics);
-  meterFill.style.width = `${score}%`;
+  scoreEl.textContent = `${confidence}%`;
+  verdictEl.textContent = isAi ? "Likely AI-generated" : "Likely real or authentic footage";
+  verdictEl.style.color = color;
+  summaryEl.textContent = `The trained MobileNetV2 model estimates ${aiScore}% AI probability across ${result.frames_sampled} sampled frames.`;
+  meterFill.style.width = `${aiScore}%`;
   meterFill.style.background = color;
   document.querySelector(".score-ring").style.borderColor = color;
-  signalEls.flicker.textContent = label(metrics.flicker);
-  signalEls.smoothness.textContent = label(metrics.smoothness);
-  signalEls.edges.textContent = label(metrics.edges);
-  signalEls.banding.textContent = label(metrics.banding);
-  setStatus("Analysis complete. Treat this as a screening signal, not proof.");
-}
 
-function buildSummary(score, metrics) {
-  const strongest = Object.entries(metrics).sort((a, b) => b[1] - a[1])[0][0];
-  const names = {
-    flicker: "frame-to-frame flicker",
-    smoothness: "unusually smooth texture",
-    edges: "unstable edge detail",
-    banding: "compressed or synthetic-looking color bands"
-  };
-  return `AI likelihood is ${score}%. The strongest signal was ${names[strongest]}.`;
-}
+  if (signalEls.file) signalEls.file.textContent = fileName || result.file || "Uploaded Video";
+  signalEls.probability.textContent = `${aiScore}%`;
+  signalEls.confidence.textContent = `${confidence}%`;
+  signalEls.frames.textContent = String(result.frames_sampled);
+  signalEls.source.textContent = "MobileNetV2 + Logistic Head";
 
-function label(value) {
-  if (value >= 0.66) return "High";
-  if (value >= 0.36) return "Medium";
-  return "Low";
+  setStatus(`Analysis complete: ${isAi ? "Likely AI" : "Likely Real"} (${confidence}% confidence).`);
 }
 
 function resetResult() {
   scoreEl.textContent = "--";
   verdictEl.textContent = "No result yet";
-  summaryEl.textContent = "Add a video to start analysis.";
+  verdictEl.style.color = "";
+  summaryEl.textContent = "Upload a video or choose an example to start analysis.";
   meterFill.style.width = "0%";
-  signalEls.flicker.textContent = "--";
-  signalEls.smoothness.textContent = "--";
-  signalEls.edges.textContent = "--";
-  signalEls.banding.textContent = "--";
+  document.querySelector(".score-ring").style.borderColor = "#2ea66f";
+  if (signalEls.file) signalEls.file.textContent = "--";
+  signalEls.probability.textContent = "--";
+  signalEls.confidence.textContent = "--";
+  signalEls.frames.textContent = "--";
+  signalEls.source.textContent = "--";
 }
 
 function setStatus(message) {
   statusEl.textContent = message;
 }
+
+// Initialize examples on load
+loadExamples();
