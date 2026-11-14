@@ -169,9 +169,19 @@ function renderExamples(examples) {
       <span>${ex.label}</span>
       <span class="chip-tag">${ex.category.toUpperCase()}</span>
     `;
+    if (ex.in_training) {
+      btn.title = "This video was in the model's training data, so its result will look better than on new videos.";
+    }
     btn.addEventListener("click", () => testExampleVideo(ex));
     examplesContainer.appendChild(btn);
   });
+
+  if (examples.some((ex) => ex.in_training)) {
+    const note = document.createElement("p");
+    note.className = "examples-note";
+    note.textContent = "Note: these samples were part of the model's training data, so they show near-perfect scores. Expect roughly 75% accuracy on videos the model has never seen.";
+    examplesContainer.appendChild(note);
+  }
 }
 
 async function testExampleVideo(ex) {
@@ -189,6 +199,9 @@ async function testExampleVideo(ex) {
       throw new Error(result.error || "Failed to predict sample video.");
     }
     renderModelResult(result, ex.file);
+    if (ex.in_training) {
+      summaryEl.textContent += " This sample was in the training data, so the score is optimistic.";
+    }
   } catch (err) {
     setStatus(`Error testing example: ${err.message}`);
   }

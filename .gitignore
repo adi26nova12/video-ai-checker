@@ -14,3 +14,6 @@ models/old/
 
 # Temporary uploads written by server.py
 upload_*
+
+# Downloaded image datasets
+image_data/

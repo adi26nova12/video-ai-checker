@@ -296,6 +296,14 @@ button:active {
   font-size: 0.9rem;
 }
 
+.examples-note {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  color: #9d968b;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
 .url-accordion {
   color: #aaa398;
   font-size: 0.9rem;

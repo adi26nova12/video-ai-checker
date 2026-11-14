@@ -7,8 +7,25 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+VIDEOS_DIR = ROOT / "videos"
 MODEL_PATH = ROOT / "models" / "insta_ai_mobilenetv2.keras"
+METADATA_PATH = MODEL_PATH.with_suffix(".metadata.json")
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024
+
+
+def training_videos():
+    """Return the set of videos (relative to videos/, posix style) the current model was trained on."""
+    try:
+        metadata = json.loads(METADATA_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    return {name.replace("\\", "/") for name in metadata.get("trained_on_videos", [])}
+
+
+def public_result(result):
+    """Drop fields that expose local filesystem paths."""
+    result.pop("path", None)
+    return result
 
 # Lazy or pre-cached model reference
 _MODEL = None
@@ -96,8 +113,13 @@ class DetectorHandler(SimpleHTTPRequestHandler):
                 "rel_path": "videos/train/real/real (10).mp4",
             },
         ]
-        # Only include examples that actually exist on disk
-        available = [e for e in examples if (ROOT / e["rel_path"]).exists()]
+        # Only include examples that actually exist on disk, and flag ones the model was trained on
+        trained = training_videos()
+        available = []
+        for e in examples:
+            if (ROOT / e["rel_path"]).exists():
+                e["in_training"] = e["rel_path"].removeprefix("videos/") in trained
+                available.append(e)
         self.send_json({"examples": available})
 
     def handle_predict_example(self, query_string):
@@ -109,12 +131,12 @@ class DetectorHandler(SimpleHTTPRequestHandler):
             return
 
         target_file = (ROOT / rel_path).resolve()
-        # Prevent directory traversal
-        if not str(target_file).startswith(str(ROOT)):
+        # Only allow files inside videos/ (blocks ../ traversal and sibling folders)
+        if not target_file.is_relative_to(VIDEOS_DIR.resolve()):
             self.send_json({"error": "Invalid file path"}, status=HTTPStatus.FORBIDDEN)
             return
 
-        if not target_file.exists():
+        if not target_file.is_file():
             self.send_json({"error": f"File not found: {rel_path}"}, status=HTTPStatus.NOT_FOUND)
             return
 
@@ -122,7 +144,7 @@ class DetectorHandler(SimpleHTTPRequestHandler):
             from predict_video import predict_video
             model = get_server_model()
             result = predict_video(target_file, model_path=MODEL_PATH, model=model)
-            self.send_json(result)
+            self.send_json(public_result(result))
         except Exception as error:
             self.send_json({"error": str(error)}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
 
@@ -134,8 +156,8 @@ class DetectorHandler(SimpleHTTPRequestHandler):
         try:
             video_bytes, filename = self.read_uploaded_video()
             suffix = Path(filename).suffix or ".mp4"
+            # System temp dir, not ROOT: ROOT is served as static files.
             with tempfile.NamedTemporaryFile(
-                dir=ROOT,
                 prefix="upload_",
                 suffix=suffix,
                 delete=False,
@@ -147,11 +169,12 @@ class DetectorHandler(SimpleHTTPRequestHandler):
                 from predict_video import predict_video
                 model = get_server_model()
                 result = predict_video(upload_path, model_path=MODEL_PATH, model=model)
+                result["file"] = filename
                 result["original_filename"] = filename
             finally:
                 upload_path.unlink(missing_ok=True)
 
-            self.send_json(result)
+            self.send_json(public_result(result))
         except Exception as error:
             self.send_json({"error": str(error)}, status=HTTPStatus.BAD_REQUEST)
 

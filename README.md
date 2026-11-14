@@ -7,7 +7,7 @@ A local web application and CLI tool that analyzes short videos (such as Instagr
 - **MP4 & Video File Upload**: Drag-and-drop or select any MP4, MOV, WEBM, MKV, or AVI video file for instant analysis.
 - **One-Click Dataset Testing**: Quickly test sample AI and Real reels straight from the web interface or via the CLI.
 - **Trained Deep Learning Classifier**: Uses frozen MobileNetV2 features coupled with an optimized logistic regression head (video-level CV AUC ~0.84).
-- **Fast In-Memory Inference**: The trained model stays cached in memory for sub-second analysis.
+- **Fast In-Memory Inference**: The trained model stays loaded in memory, so each video takes about 1–3 seconds to analyze (longer for big 4K files).
 - **Detailed Signals**: View estimated AI probability %, model confidence %, sampled frame count, and verdict.
 
 ## Quick Start

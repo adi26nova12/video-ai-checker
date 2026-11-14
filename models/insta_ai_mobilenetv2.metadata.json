@@ -80,9 +80,9 @@
   "frames": 1665,
   "C": 0.01,
   "cv": {
-    "folds": 5,
-    "repeats": 2,
-    "video_auc": 0.839761248852158,
-    "video_accuracy": 0.7348484848484849
+    "folds": 6,
+    "repeats": 5,
+    "video_auc": 0.8431588613406795,
+    "video_accuracy": 0.7606060606060605
   }
 }
