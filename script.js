@@ -272,7 +272,7 @@ function renderModelResult(result, fileName) {
   signalEls.probability.textContent = `${aiScore}%`;
   signalEls.confidence.textContent = `${confidence}%`;
   signalEls.frames.textContent = isImage ? "1 (still image)" : String(result.frames_sampled);
-  signalEls.source.textContent = isImage ? "Image model (MobileNetV2)" : "Video model (MobileNetV2)";
+  signalEls.source.textContent = result.model || (isImage ? "Image model" : "Video model");
 
   setStatus(`Analysis complete: ${isAi ? "Likely AI" : "Likely Real"} (${confidence}% confidence).`);
 }

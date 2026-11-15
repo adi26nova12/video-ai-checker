@@ -11,7 +11,7 @@ VIDEOS_DIR = ROOT / "videos"
 IMAGE_SAMPLES_DIR = ROOT / "image_data" / "samples"
 SAMPLE_DIRS = (VIDEOS_DIR, IMAGE_SAMPLES_DIR)
 MODEL_PATH = ROOT / "models" / "insta_ai_mobilenetv2.keras"
-IMAGE_MODEL_PATH = ROOT / "models" / "insta_ai_image_mobilenetv2.keras"
+IMAGE_MODEL_PATH = ROOT / "models" / "insta_ai_image.keras"
 METADATA_PATH = MODEL_PATH.with_suffix(".metadata.json")
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
@@ -50,7 +50,25 @@ def predict_file(path: Path, display_name: str):
         kind = "image" if image else "video"
         raise ValueError(f"Could not read '{display_name}' as {'an' if image else 'a'} {kind} file.") from error
     result["file"] = display_name
+    result["model"] = model_label(IMAGE_MODEL_PATH if image else MODEL_PATH, "Image" if image else "Video")
     return public_result(result)
+
+
+BACKBONE_LABELS = {
+    "mobilenetv2": "MobileNetV2",
+    "clip_vit_base_patch32": "CLIP ViT-B/32",
+    "clip_vit_base_patch16": "CLIP ViT-B/16",
+}
+
+
+def model_label(model_path: Path, kind: str) -> str:
+    """Human-readable model name for the UI, e.g. 'Image model (CLIP ViT-B/32)'."""
+    try:
+        metadata = json.loads(model_path.with_suffix(".metadata.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        metadata = {}
+    backbone = metadata.get("backbone", "mobilenetv2")
+    return f"{kind} model ({BACKBONE_LABELS.get(backbone, backbone)})"
 
 
 def training_videos():

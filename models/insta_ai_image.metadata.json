@@ -1,0 +1,248 @@
+{
+  "backbone": "clip_vit_base_patch32",
+  "class_names": [
+    "real",
+    "ai"
+  ],
+  "image_size": [
+    224,
+    224
+  ],
+  "preprocessing": "EXIF-rotate, RGB, centre-crop to square, Lanczos resize to 224x224",
+  "model": "clip_vit_base_patch32 (frozen) embedding + class-balanced logistic regression head",
+  "output": "sigmoid_ai_probability",
+  "train_files": [
+    "image_data/defactify/train-00000.parquet",
+    "image_data/defactify/train-00001.parquet",
+    "image_data/defactify/validation-00000.parquet",
+    "image_data/defactify/validation-00001.parquet",
+    "image_data/julienlucas/train-00000.parquet",
+    "image_data/julienlucas/train-00001.parquet",
+    "image_data/julienlucas/train-00002.parquet"
+  ],
+  "train_images": 52000,
+  "augmentation": "each image also added downscaled (0.5-0.8x) and JPEG-recompressed (q60-80)",
+  "C": 0.003,
+  "cv": {
+    "0.001": {
+      "auc": 0.97930613125,
+      "balanced_accuracy": 0.9279083333333333
+    },
+    "0.003": {
+      "auc": 0.9804722229166668,
+      "balanced_accuracy": 0.9298875
+    },
+    "0.01": {
+      "auc": 0.9803905833333333,
+      "balanced_accuracy": 0.9291833333333333
+    },
+    "0.03": {
+      "auc": 0.9797980708333334,
+      "balanced_accuracy": 0.9283208333333333
+    }
+  },
+  "tests": {
+    "image_data/benchmark/test-00000.parquet": {
+      "images": 140,
+      "ai_images": 58,
+      "auc": 0.9007569386038687,
+      "accuracy": 0.8142857142857143,
+      "balanced_accuracy": 0.8238015138772077,
+      "real_correct": 0.7682926829268293,
+      "ai_correct": 0.8793103448275862,
+      "per_source_correct": {
+        "flux": 1.0,
+        "imagegbt": 0.8461538461538461,
+        "nano": 0.75,
+        "real (abstract)": 1.0,
+        "real (coco)": 0.9090909090909091,
+        "real (food101)": 1.0,
+        "real (furniture)": 0.8571428571428571,
+        "real (imagenet)": 1.0,
+        "real (pokemon)": 0.0625,
+        "real (portraits)": 1.0,
+        "real (stanford_cars)": 0.7142857142857143,
+        "real (wikiart)": 1.0,
+        "sdxl": 0.9166666666666666,
+        "seedream": 0.9166666666666666
+      }
+    },
+    "image_data/benchmark/test-00000.parquet (downscaled + JPEG 60-80)": {
+      "images": 140,
+      "ai_images": 58,
+      "auc": 0.8786795626576956,
+      "accuracy": 0.7928571428571428,
+      "balanced_accuracy": 0.8004625735912532,
+      "real_correct": 0.7560975609756098,
+      "ai_correct": 0.8448275862068966,
+      "per_source_correct": {
+        "flux": 0.7777777777777778,
+        "imagegbt": 0.9230769230769231,
+        "nano": 0.6666666666666666,
+        "real (abstract)": 1.0,
+        "real (coco)": 0.9090909090909091,
+        "real (food101)": 1.0,
+        "real (furniture)": 1.0,
+        "real (imagenet)": 1.0,
+        "real (pokemon)": 0.0625,
+        "real (portraits)": 0.75,
+        "real (stanford_cars)": 0.7142857142857143,
+        "real (wikiart)": 1.0,
+        "sdxl": 1.0,
+        "seedream": 0.8333333333333334
+      }
+    },
+    "image_data/benchmark/train-00000.parquet": {
+      "images": 280,
+      "ai_images": 102,
+      "auc": 0.8538775060586031,
+      "accuracy": 0.7642857142857142,
+      "balanced_accuracy": 0.7580964970257766,
+      "real_correct": 0.7808988764044944,
+      "ai_correct": 0.7352941176470589,
+      "per_source_correct": {
+        "flux": 0.7272727272727273,
+        "imagegbt": 0.6666666666666666,
+        "nano": 0.6666666666666666,
+        "real (abstract)": 0.8695652173913043,
+        "real (coco)": 0.9523809523809523,
+        "real (food101)": 1.0,
+        "real (furniture)": 0.45,
+        "real (imagenet)": 1.0,
+        "real (pokemon)": 0.16666666666666666,
+        "real (portraits)": 0.7894736842105263,
+        "real (stanford_cars)": 0.8,
+        "real (wikiart)": 1.0,
+        "sdxl": 0.8333333333333334,
+        "seedream": 0.8
+      }
+    },
+    "image_data/benchmark/train-00000.parquet (downscaled + JPEG 60-80)": {
+      "images": 280,
+      "ai_images": 102,
+      "auc": 0.8306895792024676,
+      "accuracy": 0.7357142857142858,
+      "balanced_accuracy": 0.7209737827715356,
+      "real_correct": 0.7752808988764045,
+      "ai_correct": 0.6666666666666666,
+      "per_source_correct": {
+        "flux": 0.5454545454545454,
+        "imagegbt": 0.7142857142857143,
+        "nano": 0.6190476190476191,
+        "real (abstract)": 0.782608695652174,
+        "real (coco)": 0.9047619047619048,
+        "real (food101)": 1.0,
+        "real (furniture)": 0.65,
+        "real (imagenet)": 1.0,
+        "real (pokemon)": 0.1111111111111111,
+        "real (portraits)": 0.7894736842105263,
+        "real (stanford_cars)": 0.76,
+        "real (wikiart)": 1.0,
+        "sdxl": 0.8888888888888888,
+        "seedream": 0.6
+      }
+    },
+    "image_data/benchmark/train-00001.parquet": {
+      "images": 280,
+      "ai_images": 90,
+      "auc": 0.8725146198830408,
+      "accuracy": 0.8107142857142857,
+      "balanced_accuracy": 0.8078947368421052,
+      "real_correct": 0.8157894736842105,
+      "ai_correct": 0.8,
+      "per_source_correct": {
+        "flux": 0.8421052631578947,
+        "imagegbt": 0.875,
+        "nano": 0.7647058823529411,
+        "real (abstract)": 1.0,
+        "real (coco)": 0.9444444444444444,
+        "real (food101)": 1.0,
+        "real (furniture)": 0.7391304347826086,
+        "real (imagenet)": 0.96,
+        "real (pokemon)": 0.0,
+        "real (portraits)": 0.7391304347826086,
+        "real (stanford_cars)": 0.7222222222222222,
+        "real (wikiart)": 1.0,
+        "sdxl": 0.85,
+        "seedream": 0.6666666666666666
+      }
+    },
+    "image_data/benchmark/train-00001.parquet (downscaled + JPEG 60-80)": {
+      "images": 280,
+      "ai_images": 90,
+      "auc": 0.8578947368421053,
+      "accuracy": 0.8,
+      "balanced_accuracy": 0.7883040935672514,
+      "real_correct": 0.8210526315789474,
+      "ai_correct": 0.7555555555555555,
+      "per_source_correct": {
+        "flux": 0.8421052631578947,
+        "imagegbt": 0.875,
+        "nano": 0.6470588235294118,
+        "real (abstract)": 1.0,
+        "real (coco)": 1.0,
+        "real (food101)": 1.0,
+        "real (furniture)": 0.7391304347826086,
+        "real (imagenet)": 0.96,
+        "real (pokemon)": 0.0,
+        "real (portraits)": 0.7391304347826086,
+        "real (stanford_cars)": 0.7777777777777778,
+        "real (wikiart)": 0.9565217391304348,
+        "sdxl": 0.8,
+        "seedream": 0.6111111111111112
+      }
+    },
+    "image_data/defactify/test-00000.parquet": {
+      "images": 5625,
+      "ai_images": 4688,
+      "auc": 0.9739408230464666,
+      "accuracy": 0.9168,
+      "balanced_accuracy": 0.9240406032250192,
+      "real_correct": 0.9348986125933831,
+      "ai_correct": 0.9131825938566553,
+      "per_source_correct": {
+        "DALL-E 3": 0.9510117145899893,
+        "Midjourney v6": 0.8352816153028693,
+        "SD 2.1": 0.898360655737705,
+        "SD 3": 0.9130901287553648,
+        "SDXL": 0.9667013527575442,
+        "real (COCO)": 0.9348986125933831
+      }
+    },
+    "image_data/defactify/test-00000.parquet (downscaled + JPEG 60-80)": {
+      "images": 5625,
+      "ai_images": 4688,
+      "auc": 0.965584375375627,
+      "accuracy": 0.8794666666666666,
+      "balanced_accuracy": 0.9059126186981179,
+      "real_correct": 0.9455709711846318,
+      "ai_correct": 0.8662542662116041,
+      "per_source_correct": {
+        "DALL-E 3": 0.9680511182108626,
+        "Midjourney v6": 0.820403825717322,
+        "SD 2.1": 0.7781420765027323,
+        "SD 3": 0.822961373390558,
+        "SDXL": 0.9375650364203955,
+        "real (COCO)": 0.9455709711846318
+      }
+    },
+    "image_data/julienlucas/test-00000.parquet": {
+      "images": 1000,
+      "ai_images": 500,
+      "auc": 0.9628079999999999,
+      "accuracy": 0.896,
+      "balanced_accuracy": 0.896,
+      "real_correct": 0.904,
+      "ai_correct": 0.888
+    },
+    "image_data/julienlucas/test-00000.parquet (downscaled + JPEG 60-80)": {
+      "images": 1000,
+      "ai_images": 500,
+      "auc": 0.94918,
+      "accuracy": 0.876,
+      "balanced_accuracy": 0.876,
+      "real_correct": 0.908,
+      "ai_correct": 0.844
+    }
+  }
+}
