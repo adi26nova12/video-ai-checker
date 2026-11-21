@@ -1,0 +1,22 @@
+.git
+.venv
+venv
+__pycache__
+*.pyc
+dataset
+models/old
+report
+upload_*
+# Keep only the sample files from the large data folders
+image_data/*
+!image_data/samples
+videos/*
+!videos/val
+videos/val/*
+!videos/val/ai
+!videos/val/real
+videos/val/ai/*
+videos/val/real/*
+!videos/val/ai/ai (12).mp4
+!videos/val/ai/ai (19).mp4
+!videos/val/real/real (23).mp4

@@ -1,0 +1,86 @@
+[
+  {
+    "id": "cocoai_ai_5315",
+    "label": "AI Image (SD 2.1)",
+    "category": "ai",
+    "file": "cocoai_ai_5315.jpg",
+    "rel_path": "image_data/samples/cocoai_ai_5315.jpg"
+  },
+  {
+    "id": "cocoai_ai_3535",
+    "label": "AI Image (SD 3)",
+    "category": "ai",
+    "file": "cocoai_ai_3535.jpg",
+    "rel_path": "image_data/samples/cocoai_ai_3535.jpg"
+  },
+  {
+    "id": "cocoai_real_4939",
+    "label": "Real Image (COCO photo)",
+    "category": "real",
+    "file": "cocoai_real_4939.jpg",
+    "rel_path": "image_data/samples/cocoai_real_4939.jpg"
+  },
+  {
+    "id": "cocoai_real_3158",
+    "label": "Real Image (COCO photo)",
+    "category": "real",
+    "file": "cocoai_real_3158.jpg",
+    "rel_path": "image_data/samples/cocoai_real_3158.jpg"
+  },
+  {
+    "id": "mjdallesd_ai_612",
+    "label": "AI Image (MJ/DALL-E/SD test set)",
+    "category": "ai",
+    "file": "mjdallesd_ai_612.jpg",
+    "rel_path": "image_data/samples/mjdallesd_ai_612.jpg"
+  },
+  {
+    "id": "mjdallesd_ai_915",
+    "label": "AI Image (MJ/DALL-E/SD test set)",
+    "category": "ai",
+    "file": "mjdallesd_ai_915.png",
+    "rel_path": "image_data/samples/mjdallesd_ai_915.png"
+  },
+  {
+    "id": "mjdallesd_real_149",
+    "label": "Real Image (MJ/DALL-E/SD test set)",
+    "category": "real",
+    "file": "mjdallesd_real_149.jpg",
+    "rel_path": "image_data/samples/mjdallesd_real_149.jpg"
+  },
+  {
+    "id": "mjdallesd_real_142",
+    "label": "Real Image (MJ/DALL-E/SD test set)",
+    "category": "real",
+    "file": "mjdallesd_real_142.jpg",
+    "rel_path": "image_data/samples/mjdallesd_real_142.jpg"
+  },
+  {
+    "id": "benchmark_ai_7",
+    "label": "AI Image (SeeDream 4.5)",
+    "category": "ai",
+    "file": "benchmark_ai_7.png",
+    "rel_path": "image_data/samples/benchmark_ai_7.png"
+  },
+  {
+    "id": "benchmark_ai_131",
+    "label": "AI Image (Nano Banana Pro)",
+    "category": "ai",
+    "file": "benchmark_ai_131.png",
+    "rel_path": "image_data/samples/benchmark_ai_131.png"
+  },
+  {
+    "id": "benchmark_real_115",
+    "label": "Real Image (coco image)",
+    "category": "real",
+    "file": "benchmark_real_115.png",
+    "rel_path": "image_data/samples/benchmark_real_115.png"
+  },
+  {
+    "id": "benchmark_real_19",
+    "label": "Real Image (furniture image)",
+    "category": "real",
+    "file": "benchmark_real_19.png",
+    "rel_path": "image_data/samples/benchmark_real_19.png"
+  }
+]

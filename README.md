@@ -1,3 +1,14 @@
+---
+title: Truth Lens
+emoji: 🔍
+colorFrom: green
+colorTo: gray
+sdk: docker
+app_port: 7860
+pinned: false
+short_description: Detect AI-generated videos and images
+---
+
 # Truth Lens
 
 A local web application and CLI tool that estimates whether **videos** (Instagram Reels, TikToks, Shorts) and **images** are AI-generated, with a separate trained model for each: MobileNetV2 features for video frames and CLIP ViT-B/32 features for images.

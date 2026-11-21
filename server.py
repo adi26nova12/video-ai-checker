@@ -1,5 +1,6 @@
 import json
 import mimetypes
+import os
 import tempfile
 import urllib.parse
 from http import HTTPStatus
@@ -122,6 +123,12 @@ class DetectorHandler(SimpleHTTPRequestHandler):
 
         if path == "/api/predict-example":
             self.handle_predict_example(parsed.query)
+            return
+
+        if path == "/":
+            self.send_response(HTTPStatus.FOUND)
+            self.send_header("Location", "/index.html")
+            self.end_headers()
             return
 
         super().do_GET()
@@ -314,8 +321,11 @@ def main():
     else:
         print("Image model not found; image uploads are disabled until you run train_image_classifier.py.")
 
-    server = ThreadingHTTPServer(("127.0.0.1", 8765), DetectorHandler)
-    print("Serving Truth Lens at http://127.0.0.1:8765/index.html")
+    # Local default is 127.0.0.1:8765; hosting (e.g. the Docker image) sets HOST=0.0.0.0 and PORT.
+    host = os.environ.get("HOST", "127.0.0.1")
+    port = int(os.environ.get("PORT", "8765"))
+    server = ThreadingHTTPServer((host, port), DetectorHandler)
+    print(f"Serving Truth Lens at http://{host}:{port}/index.html")
     print("Press Ctrl+C to stop.")
     server.serve_forever()
 
