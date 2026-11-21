@@ -102,6 +102,7 @@ class DetectorHandler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
     def end_headers(self):
+        self.send_header("Cache-Control", "no-cache")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
@@ -314,7 +315,7 @@ def main():
         print("Image model not found; image uploads are disabled until you run train_image_classifier.py.")
 
     server = ThreadingHTTPServer(("127.0.0.1", 8765), DetectorHandler)
-    print("Serving Insta AI Video Detector at http://127.0.0.1:8765/index.html")
+    print("Serving Truth Lens at http://127.0.0.1:8765/index.html")
     print("Press Ctrl+C to stop.")
     server.serve_forever()
 
